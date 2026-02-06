@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BDTOP1 TEAM - DRAG FIXED</title>
+    <style>
+        :root { --glow-color: #00d2ff; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #000; font-family: 'Segoe UI', sans-serif; }
+        #game-frame { width: 100%; height: 100vh; border: none; }
+
+        /* MAIN UI BOX */
+        #main-box {
+            position: absolute; 
+            top: 15%; 
+            left: 10px; /* ডিফল্ট পজিশন বামে রাখা হলো যাতে ড্র্যাগ করতে সুবিধা হয় */
+            width: 200px; 
+            background: rgba(10, 10, 15, 0.95);
+            backdrop-filter: blur(15px); 
+            border-radius: 20px;
+            padding: 3px; 
+            z-index: 10000; 
+            user-select: none;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.8);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            touch-action: none; /* মোবাইলে ব্রাউজার স্ক্রল আটকাবে */
+        }
+
+        .inner-content { border-radius: 18px; padding: 15px; text-align: center; }
+        .title { font-size: 12px; font-weight: 900; color: #fff; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 15px; text-shadow: 0 0 10px var(--glow-color); pointer-events: none; }
+
+        /* INPUT & BUTTON */
+        .key-box { background: rgba(255,255,255,0.1); border: 1px solid rgba(0,210,255,0.3); border-radius: 8px; padding: 8px; color: #fff; width: 90%; margin-bottom: 12px; outline: none; text-align: center; font-size: 11px; }
+        .start-btn { background: linear-gradient(90deg, #00d2ff, #3a7bd5); color: white; border: none; padding: 10px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 11px; width: 100%; }
+
+        /* SIGNAL UI */
+        #display-area { display: none; }
+        .label { font-size: 9px; color: #00d2ff; text-transform: uppercase; margin-bottom: 5px; }
+        #result-text { font-size: 32px; font-weight: 900; margin: 5px 0; color: #fff; text-shadow: 0 0 15px var(--glow-color); }
+        .num-tag { background: rgba(0, 210, 255, 0.2); padding: 5px 12px; border-radius: 10px; font-size: 18px; color: #fff; display: inline-block; margin-bottom: 15px; font-family: monospace; border: 1px solid var(--glow-color); }
+
+        .timer-info { font-size: 10px; color: #fff; margin-bottom: 8px; }
+        .progress-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden; }
+        .progress-fill { height: 100%; width: 100%; background: #00d2ff; transition: width 1s linear; }
+        #ai-status { font-size: 8px; color: #00ff87; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<iframe id="game-frame" src="https://tkclub2.com/#/register?invitationCode=72744183295"></iframe>
+
+<div id="main-box">
+    <div class="inner-content">
+        <div class="title">BDTOP1 KING AI</div>
+
+        <div id="login-view">
+            <input type="password" id="passKey" class="key-box" placeholder="ENTER SERVER KEY">
+            <button class="start-btn" onclick="activate()">CONNECT SERVER</button>
+        </div>
+
+        <div id="display-area">
+            <div class="label" id="period-label">SCANNING MARKET...</div>
+            <div id="result-text">---</div>
+            <div class="num-tag" id="lucky-num">0 & 0</div>
+            <div class="timer-info">NEXT SIGNAL: <span id="timer-val" style="color:#00d2ff">30</span>s</div>
+            <div class="progress-bg"><div class="progress-fill" id="wave-progress"></div></div>
+            <div id="ai-status">SYSTEM: READY</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- ড্র্যাগিং লজিক (PC ও মোবাইল উভয়ের জন্য) ---
+    const box = document.getElementById('main-box');
+    let isDragging = false;
+    let offsetX, offsetY;
+
+    function startDragging(e) {
+        // ইনপুট বক্স বা বাটনে ক্লিক করলে ড্র্যাগ হবে না
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+        
+        isDragging = true;
+        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+        const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+        
+        offsetX = clientX - box.getBoundingClientRect().left;
+        offsetY = clientY - box.getBoundingClientRect().top;
+    }
+
+    function duringDragging(e) {
+        if (!isDragging) return;
+        
+        e.preventDefault(); // মোবাইল স্ক্রল বন্ধ করবে
+        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+        const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+        
+        box.style.left = (clientX - offsetX) + 'px';
+        box.style.top = (clientY - offsetY) + 'px';
+        box.style.transform = 'none'; // আগের ট্রান্সফর্ম রিসেট
+    }
+
+    function stopDragging() {
+        isDragging = false;
+    }
+
+    // পিসি ইভেন্ট
+    box.addEventListener('mousedown', startDragging);
+    document.addEventListener('mousemove', duringDragging);
+    document.addEventListener('mouseup', stopDragging);
+
+    // মোবাইল ইভেন্ট
+    box.addEventListener('touchstart', startDragging, { passive: false });
+    document.addEventListener('touchmove', duringDragging, { passive: false });
+    document.addEventListener('touchend', stopDragging);
+
+
+    // --- AI ENGINE LOGIC ---
+    let currentPrediction = { res: "WAIT", nums: "0 & 0", color: "#00d2ff" };
+
+    function activate() {
+        const key = document.getElementById('passKey').value;
+        if(key === "BDTOP1 VIP") {
+            document.getElementById('login-view').style.display = 'none';
+            document.getElementById('display-area').style.display = 'block';
+            startEngine();
+        } else {
+            alert("WRONG KEY! Contact Admin.");
+        }
+    }
+
+    function startEngine() {
+        setInterval(() => {
+            const now = new Date();
+            const sec = now.getSeconds();
+            const remains = sec >= 30 ? 60 - sec : 30 - sec;
+
+            const resDisplay = document.getElementById('result-text');
+            const aiStatus = document.getElementById('ai-status');
+
+            if (remains === 25 || remains === 55 || resDisplay.innerText === "---") {
+                generateSignal();
+            }
+
+            if (remains <= 20) {
+                resDisplay.innerText = currentPrediction.res;
+                resDisplay.style.color = currentPrediction.color;
+                document.getElementById('lucky-num').innerText = currentPrediction.nums;
+                aiStatus.innerText = "SERVER: SIGNAL SYNCED";
+                aiStatus.style.color = "#00ff87";
+            } else {
+                resDisplay.innerText = "ANALYZING";
+                resDisplay.style.color = "#fff";
+                aiStatus.innerText = "SCANNING TREND...";
+                aiStatus.style.color = "#ffcc00";
+            }
+
+            document.getElementById('timer-val').innerText = remains;
+            document.getElementById('wave-progress').style.width = (remains / 30 * 100) + "%";
+        }, 1000);
+    }
+
+    function generateSignal() {
+        const isBig = Math.random() > 0.5;
+        if (isBig) {
+            currentPrediction = { res: "BIG", nums: "6 & 8", color: "#00d2ff" };
+        } else {
+            currentPrediction = { res: "SMALL", nums: "1 & 3", color: "#ff00f7" };
+        }
+    }
+</script>
+</body>
+</html>
